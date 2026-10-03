@@ -1,6 +1,4 @@
--- Fragrance: complete initial installation for a NEW, EMPTY MySQL 8 database.
--- Select the target database in Workbench before executing this file.
--- Existing installations: use npm run migrate instead. Stop on the first SQL error.
+
 SET NAMES utf8mb4;
 
 CREATE TABLE `roles` (

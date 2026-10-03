@@ -1,50 +1,24 @@
 .account-page {
-  background: #f4efea;
-  color: #36312d;
-  font-family: 'Montserrat', Arial, sans-serif;
-  line-height: 1.6;
-}
-
-.account-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 20px;
-  padding: 20px max(20px, calc((100% - 1040px) / 2));
-  background: #67575a;
-}
-
-.account-brand {
-  color: white;
-  font-family: Georgia, serif;
-  font-size: 30px;
-}
-
-.account-brand small {
-  display: block;
-  font: 12px Arial, sans-serif;
-  letter-spacing: .16em;
-  color: #ebd1b4;
-}
-
-.account-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.account-header nav a {
-  color: white;
+  
+  background-image: linear-gradient(rgba(156, 144, 148, 0.35)), url(images/wallpaper-account_1.png);
+  background-attachment: fixed;
+  font-family: "Montserrat", sans-serif;
+  
 }
 
 .account-main {
   max-width: 1080px;
   margin: 40px auto 80px;
   padding: 0 20px;
+  padding-top: 100px;
+}
+
+.eyebrow{
+  color: var(--text-white);
 }
 
 .account-main h1 {
+  color: var(--text-white);
   font: 38px Georgia, serif;
   margin: 10px 0 22px;
 }
