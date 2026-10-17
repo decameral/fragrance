@@ -234,9 +234,12 @@ INSERT INTO atmosphere_accents (atmosphere_id, accent_id) VALUES
 ('paris_coffee', 'suede'),
 ('paris_coffee', 'cardamom');
 INSERT INTO bottles (name, volume_ml, price) VALUES
-  ('Классический', 30, 10.00), ('Классический', 50, 14.00),
-  ('Классический', 100, 20.00), ('Гранёный', 30, 15.00),
-  ('Гранёный', 50, 19.00), ('Гранёный', 100, 27.00);
+  ('Классический', 30, 10.00), 
+  ('Классический', 50, 14.00),
+  ('Классический', 100, 20.00), 
+  ('Гранёный', 30, 15.00),
+  ('Гранёный', 50, 19.00), 
+  ('Гранёный', 100, 27.00);
 
 -- This installation already includes every step of migrations 001-004.
 INSERT INTO schema_migrations (name) VALUES

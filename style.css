@@ -67,14 +67,12 @@ ul {
     gap: 62px;
 }
 
-.header_nav_list_icon .svg_person,
-.header_nav_list_icon .svg_basket {
+.header_nav_list_icon .svg_person {
     transition: 0.3s;
 
 }
 
-.header_nav_list_icon:hover .svg_person,
-.header_nav_list_icon:hover .svg_basket {
+.header_nav_list_icon:hover .svg_person {
     fill: var(--hover_text);
 
 }
