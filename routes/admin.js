@@ -2,8 +2,8 @@ const express = require('express');
 const catalog = require('../lib/catalog');
 const { InputError } = require('../lib/quote');
 const { id } = require('../lib/validation');
-const { getOrder } = require('../lib/shop');
-const { allowed, changeStatus } = require('../lib/order-status');
+const { Order } = require('../lib/shop');
+const { OrderStatus } = require('../lib/order-status');
 const { statistics, csv } = require('../lib/statistics');
 const { exportCatalog, importCatalog } = require('../lib/catalog-exchange');
 
@@ -13,6 +13,7 @@ function date(value) {
 }
 function adminRoutes(pool) {
   const router = express.Router();
+  const statuses = new OrderStatus(pool);
   // Mounted after the shared session, CSRF and authentication middleware.
   router.use((req, res, next) => { if (req.user.role !== 'admin') throw new InputError('Доступно только администратору.', 403); next(); });
   router.get('/images', async (req, res) => res.json({ images: await catalog.images() }));
@@ -65,12 +66,12 @@ function adminRoutes(pool) {
     const orderId = id(req.params.id);
     const [[owner]] = await pool.execute('SELECT user_id FROM orders WHERE id = ?', [orderId]);
     if (!owner) throw new InputError('Заказ не найден.', 404);
-    const order = await getOrder(pool, owner.user_id, orderId);
-    res.json({ ...order, allowedStatuses: await allowed(pool, order.status, 'admin') });
+    const order = await new Order(pool, owner.user_id).get(orderId);
+    res.json({ ...order, allowedStatuses: await statuses.allowed(order.status, 'admin') });
   });
   router.patch('/orders/:id/status', async (req, res) => {
     const { status, expectedStatus } = req.body;
-    await changeStatus(pool, id(req.params.id), req.user.id, 'admin', expectedStatus, status);
+    await statuses.change(id(req.params.id), req.user.id, 'admin', expectedStatus, status);
     res.json({ ok: true });
   });
   return router;

@@ -1,11 +1,12 @@
 const express = require('express');
 const path = require('node:path');
 const { createPool } = require('./db/pool');
-const { quote } = require('./lib/quote');
+const { Catalog } = require('./lib/quote');
 const { customerRoutes } = require('./routes/customer');
 
 function createApp(pool, options = {}) {
   const app = express();
+  const catalog = new Catalog(pool);
   app.disable('x-powered-by');
   app.use('/api/admin/exchange', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '16kb' }));
@@ -15,20 +16,9 @@ function createApp(pool, options = {}) {
   }
   app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
   app.use('/images', express.static(path.join(__dirname, 'images'), { dotfiles: 'deny', index: false }));
-  app.get('/api/atmospheres', async (req, res) => {
-    const [atmospheres] = await pool.query('SELECT * FROM atmospheres WHERE active = TRUE ORDER BY title');
-    const [accents] = await pool.query(`SELECT n.*, aa.atmosphere_id FROM accents n
-      JOIN atmosphere_accents aa ON aa.accent_id = n.id WHERE n.active = TRUE ORDER BY n.name`);
-    res.json(atmospheres.map(atmosphere => ({ ...atmosphere,
-      accents: accents.filter(note => note.atmosphere_id === atmosphere.id)
-        .map(({ atmosphere_id, ...note }) => note),
-    })));
-  });
-  app.get('/api/bottles', async (req, res) => {
-    const [bottles] = await pool.query('SELECT id, name, volume_ml, price FROM bottles WHERE active = TRUE ORDER BY volume_ml, price');
-    res.json(bottles);
-  });
-  app.post('/api/quote', async (req, res) => res.json(await quote(pool, req.body)));
+  app.get('/api/atmospheres', async (req, res) => res.json(await catalog.atmospheres()));
+  app.get('/api/bottles', async (req, res) => res.json(await catalog.bottles()));
+  app.post('/api/quote', async (req, res) => res.json(await catalog.quote(req.body)));
   const customer = customerRoutes(pool, options.sessionSecret || process.env.SESSION_SECRET);
   app.use('/api', (req, res, next) => {
     if (/^\/(auth|cart|orders|profile|admin)(\/|$)/.test(req.path)) return customer(req, res, next);

@@ -6,9 +6,9 @@ const { rateLimit } = require('express-rate-limit');
 const { MysqlSessionStore } = require('../lib/session-store');
 const { InputError } = require('../lib/quote');
 const validate = require('../lib/validation');
-const { cart, changeCart, checkout, getOrder, repeatOrder } = require('../lib/shop');
+const { Cart, Order } = require('../lib/shop');
 const { adminRoutes } = require('./admin');
-const { changeStatus } = require('../lib/order-status');
+const { OrderStatus } = require('../lib/order-status');
 
 const csrf = () => randomBytes(32).toString('hex');
 const invoke = (object, method) => new Promise((resolve, reject) => object[method](error => error ? reject(error) : resolve()));
@@ -17,6 +17,7 @@ const dummyHash = bcrypt.hashSync(randomBytes(24).toString('hex'), 12);
 function customerRoutes(pool, secret) {
   if (typeof secret !== 'string' || secret.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters');
   const router = express.Router();
+  const statuses = new OrderStatus(pool);
   router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.use(session({ name: 'fragrance.sid', secret, store: new MysqlSessionStore(pool),
     resave: false, saveUninitialized: false,
@@ -88,19 +89,16 @@ function customerRoutes(pool, secret) {
     await pool.execute('UPDATE users SET name = ?, phone = ? WHERE id = ?', [name, phone, req.user.id]);
     res.json({ user: { ...req.user, name, phone } });
   });
-  router.get('/cart', async (req, res) => res.json(await cart(pool, req.user.id)));
-  router.post('/cart', async (req, res) => res.status(201).json(await changeCart(pool, req.user.id, 'add', req.body)));
-  router.patch('/cart/:id', async (req, res) => res.json(await changeCart(pool, req.user.id, 'update', { ...req.body, id: validate.id(req.params.id) })));
-  router.delete('/cart/:id', async (req, res) => res.json(await changeCart(pool, req.user.id, 'delete', { id: validate.id(req.params.id) })));
-  router.post('/orders', async (req, res) => res.status(201).json(await checkout(pool, req.user.id, req.body)));
-  router.get('/orders', async (req, res) => {
-    const [orders] = await pool.execute('SELECT id, status, total_minor, currency, created_at FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 100', [req.user.id]);
-    res.json({ orders });
-  });
-  router.get('/orders/:id', async (req, res) => res.json(await getOrder(pool, req.user.id, validate.id(req.params.id))));
-  router.post('/orders/:id/repeat', async (req, res) => res.json(await repeatOrder(pool, req.user.id, validate.id(req.params.id))));
+  router.get('/cart', async (req, res) => res.json(await new Cart(pool, req.user.id).read()));
+  router.post('/cart', async (req, res) => res.status(201).json(await new Cart(pool, req.user.id).change('add', req.body)));
+  router.patch('/cart/:id', async (req, res) => res.json(await new Cart(pool, req.user.id).change('update', { ...req.body, id: validate.id(req.params.id) })));
+  router.delete('/cart/:id', async (req, res) => res.json(await new Cart(pool, req.user.id).change('delete', { id: validate.id(req.params.id) })));
+  router.post('/orders', async (req, res) => res.status(201).json(await new Order(pool, req.user.id).checkout(req.body)));
+  router.get('/orders', async (req, res) => res.json(await new Order(pool, req.user.id).list()));
+  router.get('/orders/:id', async (req, res) => res.json(await new Order(pool, req.user.id).get(validate.id(req.params.id))));
+  router.post('/orders/:id/repeat', async (req, res) => res.json(await new Order(pool, req.user.id).repeat(validate.id(req.params.id))));
   router.post('/orders/:id/cancel', async (req, res) => {
-    await changeStatus(pool, validate.id(req.params.id), req.user.id, 'customer', 'new', 'cancelled', true);
+    await statuses.change(validate.id(req.params.id), req.user.id, 'customer', 'new', 'cancelled', true);
     res.json({ ok: true });
   });
   return router;
