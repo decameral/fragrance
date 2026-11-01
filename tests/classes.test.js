@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Catalog } = require('../lib/quote');
 const { Cart } = require('../lib/shop');
+const { UserSession } = require('../lib/user-session');
 
 const row = { id: 7, perfume_name: 'Лес', quantity: 2, atmosphere_id: 'forest', accent_id: 'mint', bottle_id: 1 };
 const composition = { atmosphere_id: 'forest', atmosphere_title: 'Лес', accent_id: 'mint', accent_name: 'Мята', base_price: '1.50', accent_price: '0.20' };
@@ -40,4 +41,24 @@ test('catalog retains nested accents and original fields in the public API', asy
   const db = { query: async sql => [sql.includes('SELECT * FROM atmospheres') ? [atmosphere]
     : [{ ...accent, atmosphere_id: 'forest' }, { ...accent, atmosphere_id: 'other' }]] };
   assert.deepEqual(await new Catalog(db).atmospheres(), [{ ...atmosphere, accents: [accent] }]);
+});
+
+test('sign-in saves the regenerated session and invalidates its previous CSRF token', async () => {
+  const previousToken = 'a'.repeat(64);
+  let saved = false;
+  const req = { session: { csrfToken: previousToken,
+    regenerate(callback) {
+      req.session = { save(done) { saved = true; done(); } };
+      callback();
+    },
+  } };
+  const current = new UserSession(req, {});
+  await current.signIn(7);
+  assert.equal(saved, true);
+  assert.equal(req.session.userId, 7);
+  assert.match(current.token(), /^[a-f0-9]{64}$/);
+  assert.notEqual(current.token(), previousToken);
+  assert.throws(() => current.checkCsrf(previousToken), { status: 403 });
+  assert.throws(() => current.checkCsrf('x'.repeat(64)), { status: 403 });
+  assert.doesNotThrow(() => current.checkCsrf(current.token()));
 });
