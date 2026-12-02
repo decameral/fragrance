@@ -4,6 +4,15 @@
   background-attachment: fixed;
   font-family: "Montserrat", sans-serif;
   
+  background-repeat: no-repeat;
+  background-size: cover;
+  
+  
+  background-position: center top;
+  
+  
+  background-attachment: fixed;
+  
 }
 
 .account-main {
@@ -29,8 +38,14 @@
 }
 
 .account-main a {
-  color: #795032;
-  text-decoration: underline;
+  color: var(--text-white);
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.account-main a:hover{
+  color: #C5A47F;
+  text-decoration: none;
 }
 
 .account-card {

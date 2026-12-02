@@ -13,7 +13,7 @@ function date(value) {
 }
 function adminRoutes(pool) {
   const router = express.Router();
-  // Mounted after the shared session, CSRF and authentication middleware.
+  
   router.use((req, res, next) => { if (req.user.role !== 'admin') throw new InputError('Доступно только администратору.', 403); next(); });
   router.get('/images', async (req, res) => res.json({ images: await catalog.images() }));
   router.get('/statistics', async (req, res) => res.json(await statistics(pool, req.query)));
