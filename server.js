@@ -6,15 +6,17 @@ const { customerRoutes } = require('./routes/customer');
 
 function createApp(pool, options = {}) {
   const app = express();
-  app.disable('x-powered-by');
-  app.use('/api/admin/exchange', express.json({ limit: '1mb' }));
+  app.disable('x-powered-by');//скрывает заголовок технологического стека
+  app.use('/api/admin/exchange', express.json({ limit: '1mb' }));//только для административного маршрута обмена
   app.use(express.json({ limit: '16kb' }));
-  // Publish only client assets, never the repository root.
-  for (const file of ['index.html', 'home.css', 'beginners.html', 'beginners.js', 'style.css', 'account.html', 'account.js', 'client.js', 'account.css', 'admin.html', 'admin.js', 'admin.css', 'admin-reports.js']) {
+ 
+  for (const file of ['index.html', 'home.css', 'beginners.html', 'beginners.js', 'style.css', 
+    'account.html', 'account.js', 'client.js', 'account.css', 'admin.html', 'admin.js', 'admin.css', 'admin-reports.js']) {
     app.get(`/${file}`, (req, res) => res.sendFile(path.join(__dirname, file)));
   }
   app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
   app.use('/images', express.static(path.join(__dirname, 'images'), { dotfiles: 'deny', index: false }));
+
   app.get('/api/atmospheres', async (req, res) => {
     const [atmospheres] = await pool.query('SELECT * FROM atmospheres WHERE active = TRUE ORDER BY title');
     const [accents] = await pool.query(`SELECT n.*, aa.atmosphere_id FROM accents n
@@ -36,10 +38,11 @@ function createApp(pool, options = {}) {
   });
   app.use('/api', (req, res) => res.status(404).json({ error: 'Маршрут не найден.' }));
   app.use((error, req, res, next) => {
-    const status = error.status || 500;
+    const status = error.status || 500; //обработка ошибок
     if (status >= 500) console.error('Ошибка запроса:', error.code || error.name);
     res.status(status).json({ error: status >= 500 ? 'Сервис временно недоступен. Попробуйте позже.'
-      : error.type === 'entity.parse.failed' ? 'Некорректный JSON.' : error.type === 'entity.too.large' ? 'Запрос слишком большой.' : error.message });
+      : error.type === 'entity.parse.failed' ? 'Некорректный JSON.' : error.type === 'entity.too.large' ? 'Запрос слишком большой.' : 
+      error.message });
   });
   return app;
 }

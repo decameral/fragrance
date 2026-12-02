@@ -42,7 +42,6 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    /* gap: auto; */
     width: 100%;
 }
 
@@ -69,14 +68,12 @@ ul {
     gap: 62px;
 }
 
-.header_nav_list_icon .svg_person,
-.header_nav_list_icon .svg_basket {
+.header_nav_list_icon .svg_person {
     transition: 0.3s;
 
 }
 
-.header_nav_list_icon:hover .svg_person,
-.header_nav_list_icon:hover .svg_basket {
+.header_nav_list_icon:hover .svg_person {
     fill: var(--hover_text);
 
 }
@@ -146,7 +143,7 @@ a {
     font-size: 56px;
     font-weight: 500;
     color: var(--text-white);
-    width: 720px;
+    max-width: 720px;
 }
 
 .hero_content_main_text>span {
@@ -454,7 +451,7 @@ a {
     font-weight: 500;
     font-size: 14px;
     color: var(--gradient-brown);
-    max-width: 433px;
+    max-width: 400px;
     padding-top: 19px;
     padding-bottom: 22px;
 
@@ -536,6 +533,7 @@ a {
     color: var(--text-white);
     padding-bottom: 14px;
     transition: 0.3s;
+    max-width: 500px;
 }
 
 .end_column_text.link:hover {
@@ -593,10 +591,6 @@ a {
 }
 
 
-/* @media (max-width: 768px ){
-    
-} */
-
 .catalog_container {
     max-width: 1090px;
     margin-inline: auto;
@@ -651,6 +645,7 @@ a {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     cursor: pointer;
+    
 }
 
 .atmosphere-card:hover {
@@ -661,10 +656,10 @@ a {
 
 .atmosphere-image {
     width: 100%;
-    height: 180px ;
-    object-fit: cover ;
-    border-radius: 10px ;
-    display: block ;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 10px;
+    display: block;
 }
 
 .atmosphere-title {
@@ -712,6 +707,7 @@ a {
     padding: 15px;
     border-radius: 8px;
 }
+
 
 /* Constructor: keep the existing muted palette and catalogue classes. */
 .constructor-page .catalog_container { padding: 28px 20px 60px; }
@@ -766,4 +762,390 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .wizard-steps li { min-width: 0; font-size: 11px; white-space: nowrap; }
   .wizard-actions { flex-wrap: wrap; }
   .wizard-price { flex-direction: column; gap: 8px; }
+}
+
+.constructor-page .catalog_container {
+    padding: 28px 20px 60px;
+
+}
+
+.constructor-page .catalog_text_container,
+.constructor-page .header_container {
+    padding-inline: 20px;
+}
+
+.catalog-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.catalog-tools label {
+    display: grid;
+    gap: 8px;
+    flex: 1;
+    min-width: 180px;
+}
+
+.constructor-page input:not([type="radio"]),
+.constructor-page select {
+    font: inherit;
+    padding: 12px;
+    border: 1px solid #b7aaa4;
+    border-radius: 8px;
+    background: #fff;
+    width: 100%;
+}
+
+.primary-button,
+.secondary-button,
+.text-button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 20px;
+    padding: 12px 18px;
+}
+
+.primary-button {
+    background: #594535;
+    color: #fff;
+    border: 1px solid #594535;
+}
+
+.secondary-button {
+    background: #fff;
+    color: #594535;
+    border: 1px solid #a59488;
+}
+
+.text-button {
+    background: transparent;
+    color: #594535;
+    border: 0;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.constructor-page :focus-visible {
+    outline: 3px solid #985723;
+    outline-offset: 3px;
+}
+
+.atmosphere-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.atmosphere-card .primary-button {
+    margin-top: auto;
+}
+
+.atmosphere-description {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#constructor-dialog {
+    margin: auto;
+    width: min(720px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 28px;
+    border: 0;
+    border-radius: 18px;
+    background: #faf7f3;
+    color: #36312d;
+}
+
+#constructor-dialog::backdrop {
+    background: #28211db3;
+}
+
+.wizard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.eyebrow {
+    letter-spacing: .12em;
+    font-size: 11px;
+}
+
+#constructor-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    margin: 12px 0;
+}
+
+#chosen-atmosphere {
+    line-height: 1.5;
+}
+
+.wizard-steps {
+    display: flex;
+    list-style: none;
+    gap: 12px;
+    margin: 24px 0;
+    padding: 0;
+}
+
+.wizard-steps li {
+    flex: 1;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #ded5ce;
+    font-size: 14px;
+}
+
+.wizard-steps [aria-current] {
+    border-color: #985723;
+    color: #824515;
+    font-weight: 600;
+}
+
+.wizard-panel h3 {
+    margin-bottom: 16px;
+}
+
+.choice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.choice-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid #d5c9bf;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.choice-card:has(input:checked) {
+    border-color: #985723;
+    background: #f4e9dc;
+}
+
+.choice-card input {
+    margin-top: 3px;
+    accent-color: #985723;
+}
+
+.choice-copy {
+    display: grid;
+    gap: 7px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.field-hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #6f625a;
+    margin: 12px 0;
+}
+
+#perfume-name {
+    margin-top: 10px;
+}
+
+#composition-summary {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 10px;
+    margin: 20px 0;
+    line-height: 1.5;
+    font-size: 14px;
+}
+
+#composition-summary dd {
+    overflow-wrap: anywhere;
+}
+
+#wizard-status {
+    margin-top: 16px;
+    line-height: 1.5;
+}
+
+.wizard-price {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid #ddd1c7;
+    margin-top: 22px;
+    padding-top: 18px;
+}
+
+.wizard-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+@media (max-width: 600px) {
+    .constructor-page .section_title {
+        font-size: 34px;
+        padding-top: 115px;
+    }
+
+    .constructor-page .header_nav_list_icons {
+        gap: 22px;
+    }
+
+    .constructor-page .atmospheres-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #constructor-dialog {
+        padding: 20px;
+    }
+
+    .choice-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .wizard-actions {
+        flex-wrap: wrap;
+    }
+
+    .wizard-price {
+        flex-direction: column;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 760px) {
+    .header_nav {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .header_nav_list_all_text {
+        order: 3;
+        width: 100%;
+        gap: 16px;
+        justify-content: center;
+    }
+
+    .header_nav_list_icons {
+        gap: 22px;
+    }
+
+    .header_nav_main_name {
+        font-size: 34px;
+    }
+
+    .hero_container {
+        padding-top: 170px;
+        padding-bottom: 70px;
+    }
+
+    .hero_content_main_text {
+        font-size: clamp(32px, 7vw, 46px);
+    }
+
+    .hero_bottle {
+        display: none;
+    }
+
+    .instruction_title,
+    .home-page .regime_title {
+        font-size: 34px;
+    }
+
+    .instruction_line_content_list {
+        grid-template-columns: 1fr;
+        padding-top: 35px;
+    }
+
+    .regime_line_content_list {
+        flex-direction: column;
+        gap: 24px;
+        padding-top: 35px;
+    }
+
+    .regime_list_window {
+        padding-right: 22px;
+    }
+
+    .regime_window_small_text {
+        max-width: 100%;
+    }
+
+    .end_container {
+        margin-top: 20px;
+    }
+
+    .end_column {
+        padding-top: 20px;
+    }
+}
+
+.header_container,
+.hero_container,
+.instruction_container,
+.instruction_title_text_container,
+.regime_container,
+.regime_title_text_container,
+.end_container,
+.end_line {
+    width: min(1090px, calc(100% - 40px));
+}
+
+.hero_content {
+    min-width: 0;
+    flex: 1;
+}
+
+.hero_content_main_text {
+    width: auto;
+}
+
+.hero_bottle {
+    width: 40%;
+    height: auto;
+    object-fit: contain;
+}
+
+.instruction_line_content_list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.instruction_list_window {
+    min-width: 0;
+}
+
+.instruction_list_all_text,
+.instruction_list_title {
+    width: auto;
+}
+
+.instruction_list_line {
+    max-width: calc(100% - 55px);
+}
+
+.end_container {
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.end_column {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.end_line svg {
+    max-width: 100%;
 }

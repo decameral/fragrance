@@ -1,6 +1,4 @@
--- Fragrance: complete initial installation for a NEW, EMPTY MySQL 8 database.
--- Select the target database in Workbench before executing this file.
--- Existing installations: use npm run migrate instead. Stop on the first SQL error.
+
 SET NAMES utf8mb4;
 
 CREATE TABLE `roles` (
@@ -236,9 +234,12 @@ INSERT INTO atmosphere_accents (atmosphere_id, accent_id) VALUES
 ('paris_coffee', 'suede'),
 ('paris_coffee', 'cardamom');
 INSERT INTO bottles (name, volume_ml, price) VALUES
-  ('Классический', 30, 10.00), ('Классический', 50, 14.00),
-  ('Классический', 100, 20.00), ('Гранёный', 30, 15.00),
-  ('Гранёный', 50, 19.00), ('Гранёный', 100, 27.00);
+  ('Классический', 30, 10.00), 
+  ('Классический', 50, 14.00),
+  ('Классический', 100, 20.00), 
+  ('Гранёный', 30, 15.00),
+  ('Гранёный', 50, 19.00), 
+  ('Гранёный', 100, 27.00);
 
 -- This installation already includes every step of migrations 001-004.
 INSERT INTO schema_migrations (name) VALUES
