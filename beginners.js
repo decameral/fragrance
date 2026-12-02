@@ -127,7 +127,7 @@ function renderStep() {
   const summary = $('composition-summary'); summary.replaceChildren();
   if (state.quote) {
     for (const [key, value] of [['Атмосфера', state.quote.atmosphere.title], ['Акцент', state.quote.accent.name],
-      ['Флакон', `${state.quote.bottle.name}, ${state.quote.bottle.volumeMl} мл`]]) {
+    ['Флакон', `${state.quote.bottle.name}, ${state.quote.bottle.volumeMl} мл`]]) {
       summary.append(element('dt', '', key), element('dd', '', value));
     }
   }
@@ -138,8 +138,10 @@ async function refreshQuote() {
   if (!state.accentId || !state.bottleId) return;
   $('quote-total').textContent = 'Рассчитываем…';
   try {
-    const result = await api('/api/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ atmosphereId: state.atmosphere.id, accentId: state.accentId, bottleId: state.bottleId }) });
+    const result = await api('/api/quote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ atmosphereId: state.atmosphere.id, accentId: state.accentId, bottleId: state.bottleId })
+    });
     if (request !== state.request) return;
     state.quote = result; renderStep();
   } catch (error) {

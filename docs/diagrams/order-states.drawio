@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="order-states" name="Состояния заказа Fragrance">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1160" pageHeight="950" grid="1" gridSize="10" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e0" edge="1" parent="1" source="start" target="new" style="endArrow=open;endFill=0;startArrow=none;strokeColor=#000000;strokeWidth=1.3;rounded=0;html=0;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="new" target="processing" style="endArrow=open;endFill=0;startArrow=none;strokeColor=#000000;strokeWidth=1.3;rounded=0;html=0;exitX=0.0;exitY=0.5;entryX=0.5;entryY=0.0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="220" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="new" target="cancelled" style="endArrow=open;endFill=0;startArrow=none;strokeColor=#000000;strokeWidth=1.3;rounded=0;html=0;exitX=1.0;exitY=0.5;entryX=0.5;entryY=0.0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="940" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="processing" target="cancelled" style="endArrow=open;endFill=0;startArrow=none;strokeColor=#000000;strokeWidth=1.3;rounded=0;html=0;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="processing" target="completed" style="endArrow=open;endFill=0;startArrow=none;strokeColor=#000000;strokeWidth=1.3;rounded=0;html=0;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="start" value="" vertex="1" parent="1" style="shape=ellipse;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=16;fillColor=#000000;">
+          <mxGeometry as="geometry" x="573" y="25" width="14" height="14" />
+        </mxCell>
+        <mxCell id="starttitle" value="" vertex="1" parent="start" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=16;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="10" height="14" />
+        </mxCell>
+        <mxCell id="new" value="" vertex="1" parent="1" style="shape=rectangle;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=38;rounded=1;arcSize=20;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="420" y="100" width="320" height="110" />
+        </mxCell>
+        <mxCell id="newtitle" value="Новый" vertex="1" parent="new" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=38;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="316" height="110" />
+        </mxCell>
+        <mxCell id="processing" value="" vertex="1" parent="1" style="shape=rectangle;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=38;rounded=1;arcSize=20;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="60" y="400" width="320" height="110" />
+        </mxCell>
+        <mxCell id="processingtitle" value="В работе" vertex="1" parent="processing" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=38;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="316" height="110" />
+        </mxCell>
+        <mxCell id="cancelled" value="" vertex="1" parent="1" style="shape=rectangle;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=38;rounded=1;arcSize=20;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="780" y="400" width="320" height="110" />
+        </mxCell>
+        <mxCell id="cancelledtitle" value="Отменён" vertex="1" parent="cancelled" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=38;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="316" height="110" />
+        </mxCell>
+        <mxCell id="completed" value="" vertex="1" parent="1" style="shape=rectangle;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=38;rounded=1;arcSize=20;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="60" y="800" width="320" height="110" />
+        </mxCell>
+        <mxCell id="completedtitle" value="Завершён" vertex="1" parent="completed" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=38;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="316" height="110" />
+        </mxCell>
+        <mxCell id="accept" value="" vertex="1" parent="1" style="shape=text;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=34;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="240" y="250" width="370" height="85" />
+        </mxCell>
+        <mxCell id="accepttitle" value="Принять в работу&#10;Администратор" vertex="1" parent="accept" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=34;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="366" height="85" />
+        </mxCell>
+        <mxCell id="cancel-new" value="" vertex="1" parent="1" style="shape=text;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=34;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="660" y="215" width="270" height="160" />
+        </mxCell>
+        <mxCell id="cancel-newtitle" value="Отменить&#10;Покупатель&#10;(владелец) или&#10;администратор" vertex="1" parent="cancel-new" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=34;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="266" height="160" />
+        </mxCell>
+        <mxCell id="cancel-processing" value="" vertex="1" parent="1" style="shape=text;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=34;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="390" y="355" width="330" height="85" />
+        </mxCell>
+        <mxCell id="cancel-processingtitle" value="Отменить&#10;Администратор" vertex="1" parent="cancel-processing" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=34;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="326" height="85" />
+        </mxCell>
+        <mxCell id="complete" value="" vertex="1" parent="1" style="shape=text;html=0;fillColor=#ffffff;strokeColor=#000000;fontSize=34;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="250" y="610" width="370" height="85" />
+        </mxCell>
+        <mxCell id="completetitle" value="Завершить&#10;Администратор" vertex="1" parent="complete" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=34;fontStyle=0;fontFamily=Arial;fontColor=#000000;">
+          <mxGeometry as="geometry" x="2" y="0" width="366" height="85" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

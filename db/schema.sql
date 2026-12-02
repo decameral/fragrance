@@ -1,6 +1,4 @@
--- Fragrance: complete initial installation for a NEW, EMPTY MySQL 8 database.
--- Select the target database in Workbench before executing this file.
--- Existing installations: use npm run migrate instead. Stop on the first SQL error.
+
 SET NAMES utf8mb4;
 
 CREATE TABLE `roles` (
@@ -26,10 +24,16 @@ CREATE TABLE `users` (
   `email` varchar(254) NOT NULL,
   `phone` varchar(30) NOT NULL DEFAULT '',
   `password_hash` varchar(100) NOT NULL,
+  `email_verified_at` datetime DEFAULT NULL,
+  `email_pending` tinyint(1) NOT NULL DEFAULT 0,
+  `mail_token_hash` binary(32) DEFAULT NULL,
+  `mail_token_expires_at` datetime DEFAULT NULL,
+  `session_version` int unsigned NOT NULL DEFAULT 0,
   `role` varchar(20) NOT NULL DEFAULT 'customer',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`),
+  UNIQUE KEY `users_mail_token_hash` (`mail_token_hash`),
   KEY `users_role_fk` (`role`),
   CONSTRAINT `users_role_fk` FOREIGN KEY (`role`) REFERENCES `roles` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -236,11 +240,201 @@ INSERT INTO atmosphere_accents (atmosphere_id, accent_id) VALUES
 ('paris_coffee', 'suede'),
 ('paris_coffee', 'cardamom');
 INSERT INTO bottles (name, volume_ml, price) VALUES
-  ('Классический', 30, 10.00), ('Классический', 50, 14.00),
-  ('Классический', 100, 20.00), ('Гранёный', 30, 15.00),
-  ('Гранёный', 50, 19.00), ('Гранёный', 100, 27.00);
+  ('Классический', 30, 10.00), 
+  ('Классический', 50, 14.00),
+  ('Классический', 100, 20.00), 
+  ('Гранёный', 30, 15.00),
+  ('Гранёный', 50, 19.00), 
+  ('Гранёный', 100, 27.00);
 
--- This installation already includes every step of migrations 001-004.
+INSERT INTO atmospheres (id, title, subtitle, description, image, base_accord, price_per_ml, active) VALUES
+(
+  'montmartre_roofs',
+  'Крыши Монмартра',
+  'Воздушный, романтичный, урбанистический аромат',
+  'Прохладный парижский ветер, запах черепицы, утренний озон и едва уловимый шлейф свежих цветов из уличных кафе.',
+  'images/montmartre.png',
+  '["Парижский озон", "Сухая черепица", "Белый мускус", "Утренний бриз"]',
+  1.65,
+  1
+),
+(
+  'abandoned_greenhouse',
+  'Заброшенный оранжерейный комплекс',
+  'Влажный, зелёно-стеклянный, мшистый аромат',
+  'Запах влажной земли, треснувшего стекла, диких тропических лиан и густого лесного мха под старым куполом.',
+  'images/greenhouse.png',
+  '["Влажная земля", "Дикий мох", "Стеклянная оранжерея", "Тропические стебли"]',
+  1.70,
+  1
+),
+(
+  'nordic_storm',
+  'Шторм на северном мысе',
+  'Минерально-морской, ледяной аромат',
+  'Соленые брызги океана, мокрые прибрежные скалы, холодный порывистый ветер и прохлада дикого севера.',
+  'images/storm.png',
+  '["Морская пена", "Мокрый гранит", "Озон", "Дрейфующая древесина"]',
+  1.60,
+  1
+),
+(
+  'mountain_fog',
+  'Туманный рассвет в горах',
+  'Прохладный, минерально-озоновый аромат',
+  'Разреженный горный воздух, холодные скалы, влажный туман и утренняя роса на альпийских травах.',
+  'images/mountain_fog.png',
+  '["Горный воздух", "Альпийская роса", "Холодные скалы", "Белый кедр"]',
+  1.75,
+  1
+),
+(
+  'olive_grove',
+  'Полдень в оливковой роще',
+  'Теплый, древесно-травяной, солнечный аромат',
+  'Прогретая солнцем оливковая древесина, сухая средиземноморская трава и горячий сухой ветер.',
+  'images/olive_grove.png',
+  '["Оливковое дерево", "Сухая трава", "Средиземноморский ветер", "Теплая смола"]',
+  1.55,
+  1
+),
+(
+  'kyoto_sakura',
+  'Цветение в Киото',
+  'Нежный, акварельно-цветочный аромат',
+  'Первые лучи солнца в императорском саду, легкий ветерок с лепестками сакуры и прохлада бамбуковой рощи.',
+  'images/sakura.png',
+  '["Лепестки сакуры", "Зеленый бамбук", "Утренняя роса", "Белый шелк"]',
+  1.65,
+  1
+),
+(
+  'first_frost',
+  'Первые заморозки',
+  'Звонкий, ледяной, хрустальный аромат',
+  'Хрустящий иней на опавших листьях, замерзшие ягоды, чистый морозный воздух и прозрачная тишина.',
+  'images/first_frost.png',
+  '["Ледяной иней", "Морозный воздух", "Замерзшие ягоды", "Сухие листья"]',
+  1.60,
+  1
+),
+(
+  'city_solitude',
+  'Одиночество в мегаполисе',
+  'Меланхоличный, минерально-замшевый аромат',
+  'Тихий дождь за окном высотки, остывший кофе, мокрый асфальт и мягкое звучание урбанистической тишины.',
+  'images/city_solitude.png',
+  '["Мокрый асфальт", "Остывший кофе", "Замшевый плащ", "Минеральный озон"]',
+  1.80,
+  1
+),
+(
+  'summer_nostalgia',
+  'Ностальгия по лету',
+  'Солнечный, фруктово-травяной аромат',
+  'Аромат скошенной травы, прогретой солнцем кожи, сухих луговых цветов и сладковатого вечернего тепла.',
+  'images/summer_nostalgia.png',
+  '["Скошенная трава", "Луговые цветы", "Солнечный теплообмен", "Сухой сенокос"]',
+  1.50,
+  1
+),
+(
+  'presentiment_of_change',
+  'Предчувствие перемен',
+  'Искристый, озоново-пряный аромат',
+  'Запах свежего ветра перед грозой, электрические искры в воздухе и пьянящее ощущение нового этапа.',
+  'images/change.png',
+  '["Грозовой озон", "Электрический ветер", "Горький цитрус", "Прозрачный мускус"]',
+  1.70,
+  1
+),
+(
+  'absolute_calm',
+  'Абсолютный штиль',
+  'Мирный, акварельно-древесный аромат',
+  'Зеркальная гладь лесного озера, неподвижный чистый воздух и мягкие древесные полутона безмятежности.',
+  'images/absolute_calm.png',
+  '["Озерная гладь", "Светлый сандал", "Прозрачная вода", "Белый амбретта"]',
+  1.65,
+  1
+),
+(
+  'forgotten_dream',
+  'Забытый сон',
+  'Загадочный, пудрово-дымный аромат',
+  'Невесомое ощущение утреннего пробуждения, едва уловимый дымчатый шлейф и шелковистая пудровая дымка.',
+  'images/forgotten_dream.png',
+  '["Пудровая дымка", "Дымчатый ирис", "Шелковый мускус", "Мягкий ладан"]',
+  1.75,
+  1
+);
+
+-- 2. Привязка доступных акцентов из каталога
+INSERT INTO atmosphere_accents (atmosphere_id, accent_id) VALUES
+-- Крыши Монмартра
+('montmartre_roofs', 'bergamot'),
+('montmartre_roofs', 'pink_pepper'),
+('montmartre_roofs', 'iris'),
+
+-- Заброшенный оранжерейный комплекс
+('abandoned_greenhouse', 'green_tea'),
+('abandoned_greenhouse', 'rosemary'),
+('abandoned_greenhouse', 'incense'),
+
+-- Шторм на северном мысе
+('nordic_storm', 'bergamot'),
+('nordic_storm', 'mint'),
+('nordic_storm', 'green_tea'),
+('nordic_storm', 'pink_pepper'),
+
+-- Туманный рассвет в горах
+('mountain_fog', 'mint'),
+('mountain_fog', 'green_tea'),
+('mountain_fog', 'rosemary'),
+
+-- Полдень в оливковой роще
+('olive_grove', 'rosemary'),
+('olive_grove', 'cardamom'),
+('olive_grove', 'bergamot'),
+
+-- Цветение в Киото
+('kyoto_sakura', 'iris'),
+('kyoto_sakura', 'green_tea'),
+('kyoto_sakura', 'bergamot'),
+('kyoto_sakura', 'vanilla'),
+
+-- Первые заморозки
+('first_frost', 'mint'),
+('first_frost', 'pink_pepper'),
+('first_frost', 'iris'),
+
+-- Одиночество в мегаполисе
+('city_solitude', 'suede'),
+('city_solitude', 'cardamom'),
+('city_solitude', 'pink_pepper'),
+
+-- Ностальгия по лету
+('summer_nostalgia', 'vanilla'),
+('summer_nostalgia', 'bergamot'),
+('summer_nostalgia', 'green_tea'),
+
+-- Предчувствие перемен
+('presentiment_of_change', 'pink_pepper'),
+('presentiment_of_change', 'bergamot'),
+('presentiment_of_change', 'cardamom'),
+
+-- Абсолютный штиль
+('absolute_calm', 'green_tea'),
+('absolute_calm', 'iris'),
+('absolute_calm', 'vanilla'),
+
+-- Забытый сон
+('forgotten_dream', 'incense'),
+('forgotten_dream', 'iris'),
+('forgotten_dream', 'suede'),
+('forgotten_dream', 'vanilla');
+
+-- This installation includes migrations 001-006.
 INSERT INTO schema_migrations (name) VALUES
 ('001_constructor.sql:1'),
 ('001_constructor.sql:2'),
@@ -268,5 +462,8 @@ INSERT INTO schema_migrations (name) VALUES
 ('004_storage.sql:13'),
 ('004_storage.sql:14'),
 ('004_storage.sql:15'),
-('004_storage.sql:16');
+('004_storage.sql:16'),
+('005_new_atmospheres.sql:1'),
+('005_new_atmospheres.sql:2'),
+('006_account_email.sql:1');
 COMMIT;

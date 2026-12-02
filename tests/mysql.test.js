@@ -37,7 +37,8 @@ test('MySQL installation preserves catalogue, is repeatable, and supports quote 
   const [marksAfter] = await pool.query('SELECT * FROM schema_migrations ORDER BY name');
   if (process.env.TEST_DB_SETUP !== 'legacy') assert.deepEqual(marksAfter, marksBefore);
   const [after] = await pool.query('SELECT id, title, base_accord FROM atmospheres ORDER BY id');
-  assert.deepEqual(after, before);
+  assert.deepEqual(after.filter(row => before.some(old => old.id === row.id)), before);
+  assert.ok(after.some(row => row.id === 'montmartre_roofs'));
   const [[bottles]] = await pool.query('SELECT COUNT(*) AS n FROM bottles');
   assert.equal(bottles.n, 6);
   const selection = { atmosphereId: 'pine_forest', accentId: 'mint', bottleId: 1, totalMinor: 0 };
@@ -46,12 +47,12 @@ test('MySQL installation preserves catalogue, is repeatable, and supports quote 
   await pool.query('UPDATE bottles SET active = FALSE WHERE id = 1');
   await assert.rejects(quote(pool, selection), { status: 422 });
   await pool.query('UPDATE bottles SET active = TRUE WHERE id = 1');
-  const server = createApp(pool, { sessionSecret: require('node:crypto').randomBytes(32).toString('hex') }).listen(0, '127.0.0.1');
+  const server = createApp(pool, { sessionSecret: require('node:crypto').randomBytes(32).toString('hex'), mail: null }).listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
   const catalogue = await (await fetch(`${base}/api/atmospheres`)).json();
-  assert.equal(catalogue.length, 4);
+  assert.equal(catalogue.length, 16);
   assert.equal(catalogue.find(a => a.id === 'pine_forest').accents.length, 4);
   const response = await fetch(`${base}/api/quote`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(selection) });
   assert.equal(response.status, 200);
@@ -159,4 +160,5 @@ test('MySQL installation preserves catalogue, is repeatable, and supports quote 
   await require('./storage-workflow')(t, pool);
   await require('./repeat-workflow')(t, { pool, alice, bob, anonymous });
   await require('./completion-workflow')(t, { pool, alice, anonymous });
+  await t.test('SMTP confirmation and one-time password reset revoke all previous sessions', t => require('./mail-workflow')(t, pool));
 });

@@ -3,11 +3,10 @@
 Run from any directory. No database connection or application dependencies needed.
 """
 from pathlib import Path
-import copy
+import sys
+sys.dont_write_bytecode = True
 import heapq
 import math
-import re
-import zipfile
 import xml.etree.ElementTree as E
 from PIL import Image, ImageDraw, ImageFont
 
@@ -30,15 +29,16 @@ class Page:
         self.used = set()
         self.ports_used = set()
 
-    def node(self, key, title, x, y, w, h, kind='rect', rows=None, fs=16, underline=False):
+    def node(self, key, title, x, y, w, h, kind='rect', rows=None, fs=16, underline=False, row_height=24):
         assert key not in self.nodes
         self.nodes[key] = dict(id=key, title=title, x=x, y=y, w=w, h=h,
-                               kind=kind, rows=rows, fs=fs, underline=underline)
+                               kind=kind, rows=rows, fs=fs, underline=underline, row_height=row_height)
         return key
 
-    def box(self, key, title, rows, x, y, w=320, fs=16):
-        h = math.ceil((40 + 24 * len(rows)) / 10) * 10
-        return self.node(key, title, x, y, w, h, rows=rows, fs=fs)
+    def box(self, key, title, rows, x, y, w=320, fs=16, row_height=24):
+        header = 36 if row_height==24 else row_height+12
+        h = math.ceil((header+4+row_height*sum(row.count('\n')+1 for row in rows)) / 10) * 10
+        return self.node(key, title, x, y, w, h, rows=rows, fs=fs, row_height=row_height)
 
     def label(self, text, x, y, size=14):
         self.labels.append((text, x, y, size))
@@ -105,7 +105,8 @@ class Page:
                 xx=ax+w/2 if align=='center' else ax+4
                 d.text((xx,yy),line,font=font(fs),fill='black',anchor='mm' if align=='center' else 'lm')
                 if underline:
-                    length=d.textlength(line,font=font(fs));d.line((xx-length/2,yy+fs/2,xx+length/2,yy+fs/2),fill='black')
+                    length=d.textlength(line,font=font(fs));start=xx-length/2 if align=='center' else xx
+                    d.line((start,yy+fs/2,start+length,yy+fs/2),fill='black')
 
         # Frame lies behind the use cases and their connections.
         for n in self.nodes.values():
@@ -152,24 +153,39 @@ class Page:
         for n in self.nodes.values():
             x,y,w,h=(n[k] for k in ('x','y','w','h'));kind=n['kind'];key=n['id'];fs=n['fs']
             if kind=='frame':continue
-            shape={'oval':'ellipse','diamond':'rhombus','actor':'umlActor','terminal':'ellipse','text':'text'}.get(kind,'rectangle')
+            shape={'oval':'ellipse','diamond':'rhombus','actor':'umlActor','terminal':'ellipse','text':'text','junction':'ellipse'}.get(kind,'rectangle')
             style=f'shape={shape};html=0;fillColor=#ffffff;strokeColor=#000000;fontSize={fs};'
+            if kind=='state':style+='rounded=1;arcSize=20;'
             cell(key,'',x,y,w,h,style)
-            if kind in ('oval','terminal'):d.ellipse((x,y,x+w,y+h),fill='white',outline='black',width=2)
+            if kind=='junction':
+                root[-1].set('style',style+'fillColor=#000000;')
+                d.ellipse((x,y,x+w,y+h),fill='black',outline='black')
+            elif kind in ('oval','terminal'):d.ellipse((x,y,x+w,y+h),fill='white',outline='black',width=2)
             elif kind=='diamond':d.polygon([(x+w/2,y),(x+w,y+h/2),(x+w/2,y+h),(x,y+h/2)],fill='white',outline='black',width=2)
+            elif kind=='state':d.rounded_rectangle((x,y,x+w,y+h),radius=20,fill='white',outline='black',width=2)
             elif kind=='actor':
                 cx=x+w/2;d.ellipse((cx-12,y,cx+12,y+24),outline='black',width=2);d.line([(cx,y+24),(cx,y+65)],fill='black',width=2);d.line([(cx-26,y+40),(cx+26,y+40)],fill='black',width=2);d.line([(cx-24,y+90),(cx,y+65),(cx+24,y+90)],fill='black',width=2)
             elif kind!='text':d.rectangle((x,y,x+w,y+h),fill='white',outline='black',width=2)
+            if kind=='component':
+                for suffix,ix,iy,iw,ih in [('icon',w-29,8,19,22),('tab1',w-35,12,11,5),('tab2',w-35,21,11,5)]:
+                    cell(key+suffix,'',ix,iy,iw,ih,'shape=rectangle;fillColor=#ffffff;strokeColor=#000000;',key)
+                    d.rectangle((x+ix,y+iy,x+ix+iw,y+iy+ih),fill='white',outline='black',width=1)
             if n['rows'] is not None:
-                text(key+'title',n['title'],0,0,w,36,fs,parent=key,absolute=(x,y))
-                d.line((x,y+36,x+w,y+36),fill='black')
-                cell(key+'sep','',0,36,w,0,'shape=line;strokeColor=#000000;',key)
+                row_height=n['row_height'];header=36 if row_height==24 else row_height+12
+                text(key+'title',n['title'],0,0,w,header,fs,parent=key,absolute=(x,y))
+                d.line((x,y+header,x+w,y+header),fill='black')
+                cell(key+'sep','',0,header,w,0,'shape=line;strokeColor=#000000;',key)
+                yy=header+4
                 for j,row in enumerate(n['rows']):
-                    yy=40+j*24
+                    height=row_height*(row.count('\n')+1)
                     if row=='':
-                        d.line((x,y+yy+10,x+w,y+yy+10),fill='black');cell(key+f'sep{j}','',0,yy+10,w,0,'shape=line;strokeColor=#000000;',key)
-                    else:text(key+f'r{j}',row,5,yy,w-10,24,fs,'left',parent=key,absolute=(x+5,y+yy))
-            elif kind=='actor':text(key+'title',n['title'],-30,h+4,w+60,30,fs,parent=key,absolute=(x-30,y+h+4))
+                        offset=10 if row_height==24 else row_height/2
+                        d.line((x,y+yy+offset,x+w,y+yy+offset),fill='black');cell(key+f'sep{j}','',0,yy+offset,w,0,'shape=line;strokeColor=#000000;',key)
+                    else:text(key+f'r{j}',row,5,yy,w-10,height,fs,'left',underline=j in n.get('underline_rows',[]),parent=key,absolute=(x+5,y+yy))
+                    yy+=height
+            elif kind=='actor':
+                label_width=max(w+60,d.textlength(n['title'],font=font(fs))+16)
+                text(key+'title',n['title'],(w-label_width)/2,h+4,label_width,30,fs,parent=key,absolute=(x+(w-label_width)/2,y+h+4))
             else:text(key+'title',n['title'],2,0,w-4,h,fs,underline=n['underline'],parent=key,absolute=(x+2,y))
         for i,(txt,x,y,fs) in enumerate(self.labels):
             w=d.textlength(txt,font=font(fs))+12;h=fs+6
@@ -192,161 +208,6 @@ class Page:
         return di
 
 
-sql=(ROOT/'db/schema.sql').read_text(encoding='utf-8')
-bodies=dict(re.findall(r'CREATE TABLE `(\w+)` \((.*?)\n\) ENGINE',sql,re.S))
-fields={};keys={};fks=[]
-for table,body in bodies.items():
-    fields[table]={m[0]:(m[1], 'NOT NULL' not in m[2]) for m in re.findall(r'^  `(\w+)` ([a-z]+(?:\([\d,]+\))?(?: unsigned)?)([^\n]*)',body,re.M)}
-    keys[table]=re.findall(r'`(\w+)`',re.search(r'PRIMARY KEY \((.*?)\)',body)[1])
-    for col,parent,ref in re.findall(r'FOREIGN KEY \(`(\w+)`\) REFERENCES `(\w+)` \(`(\w+)`\)',body): fks.append((table,col,parent,ref))
-assert len(bodies)==15
-
-
-def database(physical):
-    p=Page('Physical database — MySQL 8' if physical else 'Logical database',2100,1590)
-    layout=[['roles','users','orders','order_statuses'],
-            ['order_status_transitions','cart_items','order_items','order_status_history'],
-            ['accent_categories','accents','atmospheres','bottles'],
-            ['sessions','schema_migrations','atmosphere_accents']]
-    selected={
-        'roles':['code','title'],'users':['id','name','email','role'],
-        'orders':['id','user_id','checkout_key','status','total_minor','created_at'],
-        'order_statuses':['code','title'],'order_status_transitions':['from_status','to_status','role_code'],
-        'cart_items':['id','user_id','atmosphere_id','accent_id','bottle_id','perfume_name','quantity'],
-        'order_items':['id','order_id','atmosphere_id','accent_id','bottle_id','perfume_name','quantity','unit_minor'],
-        'order_status_history':['id','order_id','from_status','to_status','actor_id','event_kind','changed_at'],
-        'accent_categories':['name'],'accents':['id','name','category','price_per_ml','active'],
-        'atmospheres':['id','title','base_accord','price_per_ml','active'],
-        'bottles':['id','name','volume_ml','price','active'],
-        'sessions':['sid','expires','data'],'schema_migrations':['name','applied_at'],
-        'atmosphere_accents':['atmosphere_id','accent_id']}
-    for r,line in enumerate(layout):
-        for c,name in enumerate(line):
-            fkcols=[v[1] for v in fks if v[0]==name];rows=[]
-            assert set(keys[name]+fkcols)<=set(selected[name])
-            for col in selected[name]:
-                typ,nullable=fields[name][col]
-                prefix='/'.join(v for v,ok in [('PK',col in keys[name]),('FK',col in fkcols)] if ok)
-                rows.append((prefix+' ' if prefix else '')+col+(' : '+typ if physical else '')+(' ?' if nullable else ''))
-            p.box(name,name,rows,60+c*520,80+r*370,400,15)
-    for table,col,parent,ref in fks:
-        p.edge(parent,table,kind='crow_optional' if fields[table][col][1] else 'crow',label=col if col in ('from_status','to_status') else '')
-    p.label('PK = primary key; FK = foreign key; ? = nullable. Selected fields; all 15 tables and all foreign keys.',1050,1510,17)
-    p.label('Crow\'s foot: parent 1 (or 0..1 for nullable FK), child 0..*. Full constraints: db/schema.sql.',1050,1540,17)
-    assert len(p.edges)==len(fks)
-    return p.output('physical' if physical else 'logical')
-
-
-def classes():
-    p=Page('Classes — domain analysis model (A3)',1587,1123)
-    items=[
-      ('User',['− id: Integer','− email: String'],['+ login()','+ logout()'],0,0),
-      ('Order',['− id: Integer','− status: String','− totalMinor: Integer'],['+ cancel()','+ repeat()'],1,0),
-      ('OrderItem',['− perfumeName: String','− quantity: Integer','− unitMinor: Integer'],[],2,0),
-      ('Bottle',['− id: Integer','− volumeMl: Integer','− price: Decimal'],[],3,0),
-      ('CartItem',['− perfumeName: String','− quantity: Integer'],['+ changeQuantity()'],0,1),
-      ('Atmosphere',['− id: String','− title: String','− pricePerMl: Decimal'],[],1,1),
-      ('Accent',['− id: String','− name: String','− pricePerMl: Decimal'],[],2,1),
-      ('StatusEvent',['− fromStatus: String?','− toStatus: String','− changedAt: DateTime'],[],3,1),
-      ('CheckoutControl',[],['+ quote()','+ checkout()'],0,2),
-      ('CatalogControl',[],['+ save()','+ compatibility()','+ importCatalog()'],1,2),
-      ('ReportControl',[],['+ statistics()','+ csv()'],2,2),
-      ('OrderControl',[],['+ changeStatus()'],3,2)]
-    for name,attrs,methods,c,r in items:
-        p.box(name,('«control» ' if name.endswith('Control') else '«entity» ')+name,attrs+(['']+methods if methods else []),30+c*390,60+r*360,310,15)
-    for a,b,label,ma,mb in [('User','Order','places','1','0..*'),('Order','OrderItem','contains','1','1..*'),('Bottle','OrderItem','selected in','1','0..*'),('User','CartItem','owns','1','0..*'),('Atmosphere','Accent','matches','0..*','0..*'),('Order','StatusEvent','has','1','1..*')]:
-        routes={('User','Order'):[(340,140),(420,140)],('Order','OrderItem'):[(730,140),(810,140)],('Bottle','OrderItem'):[(1200,140),(1120,140)],('User','CartItem'):[(190,220),(190,420)],('Atmosphere','Accent'):[(730,480),(810,480)],('Order','StatusEvent'):[(670,250),(670,330),(1360,330),(1360,420)]}
-        p.edge(a,b,routes[(a,b)],label=label,multiplicity=(ma,mb))
-    for a,b in [('CheckoutControl','CartItem'),('CatalogControl','Atmosphere'),('CatalogControl','Accent'),('ReportControl','OrderItem'),('OrderControl','StatusEvent')]:p.edge(a,b,kind='dependency')
-    p.label('Analysis model, not JavaScript classes or ORM. Selected associations and responsibilities.',790,1060,16)
-    return p.output('classes-A3')
-
-
-def chen():
-    p=Page('ER — нотация Чена',1800,1500)
-    # A conceptual subset, like the reference; join tables are relationships.
-    entities=[('user','Пользователь','Код','Почта',100,200),('order','Заказ','Номер','Сумма',740,200),
-              ('item','Позиция заказа','Код','Количество',1380,200),('bottle','Флакон','Код','Объём',1380,790),
-              ('atm','Атмосфера','Код','Название',740,790),('accent','Акцент','Код','Название',100,790),
-              ('category','Категория','Название',None,100,1280)]
-    for key,title,pk,attr,x,y in entities:
-        p.node(key,title,x,y,220,70,fs=20)
-        p.node(key+'_pk',pk,x-30,y-110,140,50,'oval',fs=18,underline=True)
-        p.edge(key+'_pk',key,[(x+40,y-60),(x+70,y)])
-        if attr:
-            p.node(key+'_attr',attr,x+130,y-110,160,50,'oval',fs=18)
-            p.edge(key+'_attr',key,[(x+210,y-60),(x+150,y)])
-    def rel(key,title,x,y,a,b,pts1,pts2,m1='(0, N)',m2='(1, 1)'):
-        p.node(key,title,x,y,180,90,'diamond',fs=18)
-        p.edge(a,key,pts1);p.edge(key,b,pts2)
-        for value,point,other in [(m1,pts1[0],pts1[1]),(m2,pts2[-1],pts2[-2])]:
-            distance=math.dist(point,other);dx=(other[0]-point[0])/distance;dy=(other[1]-point[1])/distance
-            p.label(value,point[0]+dx*40+(40 if dy else 0),point[1]+dy*40-(18 if dx else 0),17)
-    rel('places','оформляет',470,190,'user','order',[(320,235),(470,235)],[(650,235),(740,235)])
-    rel('contains','содержит',1110,190,'order','item',[(960,235),(1110,235)],[(1290,235),(1380,235)])
-    rel('volume','выбран',1400,470,'bottle','item',[(1490,790),(1490,560)],[(1490,470),(1490,270)])
-    rel('base','выбрана',760,470,'atm','item',[(850,790),(850,560)],[(940,515),(1310,515),(1310,300),(1430,300),(1430,270)])
-    rel('compatible','совместима',470,780,'atm','accent',[(740,825),(650,825)],[(470,825),(320,825)],m2='(0, N)')
-    rel('cat','объединяет',120,1030,'category','accent',[(210,1280),(210,1120)],[(210,1030),(210,860)])
-    # Accent selected by an order item; outer corridor avoids all attribute ovals.
-    rel('note','выбран',470,490,'accent','item',[(210,790),(210,535),(470,535)],[(650,535),(680,535),(680,30),(1740,30),(1740,235),(1600,235)])
-    p.label('Концептуальная модель: 7 сущностей, 7 связей. Показаны основные понятия заказа и каталога.',850,1400,18)
-    p.label('Пара (минимум, максимум) относится к ближайшей сущности. Подчёркнутый атрибут — ключ.',850,1430,18)
-    return p.output('chen')
-
-
-def usecase():
-    p=Page('Варианты использования Fragrance',1500,1180)
-    p.node('system','Fragrance',240,40,1020,1080,'frame')
-    for key,title,x,y in [('guest','Гость',80,160),('buyer','Покупатель',80,620),('admin','Администратор',1350,510)]:p.node(key,title,x,y,60,100,'actor')
-    cases=[('catalog','Просматривать каталог',360,130),('build','Собирать аромат\nи узнавать цену',360,270),('register','Регистрироваться\nи входить',360,410),('cart','Управлять корзиной',360,550),('checkout','Оформлять заказ',360,690),('history','Смотреть свои заказы,\nотменять и повторять',360,830),('profile','Изменять профиль',360,970),('manage','Управлять каталогом\nи совместимостью',860,410),('orders','Обрабатывать заказы',860,550),('stats','Смотреть статистику\nи выгружать CSV',860,690),('exchange','Импортировать\nи экспортировать JSON',860,830)]
-    for key,title,x,y in cases:p.node(key,title,x,y,300,80,'oval',fs=18)
-    for b in ['catalog','build','register']:p.edge('guest',b,[(140,200),(360,p.nodes[b]['y']+40)])
-    for b in ['cart','checkout','history','profile']:p.edge('buyer',b,[(140,660),(360,p.nodes[b]['y']+40)])
-    for b in ['manage','orders','stats','exchange']:p.edge('admin',b,[(1350,550),(1160,p.nodes[b]['y']+40)])
-    p.edge('buyer','guest',[(80,650),(40,650),(40,210),(80,210)],kind='generalization')
-    p.label('Покупатель наследует доступные гостю действия. Администратор показан в своей служебной роли.',750,1150,16)
-    return p.output('usecase')
-
-
-def algorithm():
-    p=Page('Алгоритм оформления заказа',1500,1720)
-    nodes=[('start','Начало',590,40,320,50,'terminal'),('auth','Сессия и CSRF\nдопустимы?',610,130,280,100,'diamond'),
-    ('input','Контакты, ключ заказа\nи ревизия корректны?',610,290,280,110,'diamond'),('tx','Начать транзакцию;\nзаблокировать пользователя',550,460,400,70,'rect'),
-    ('existing','Заказ с этим\nключом уже есть?',610,580,280,110,'diamond'),('cart','Загрузить корзину; проверить\nдоступность и совместимость;\nрассчитать цены по БД',540,750,420,90,'rect'),
-    ('valid','Корзина непуста\nи доступна?',610,900,280,100,'diamond'),('revision','Ревизия\nсовпадает?',610,1060,280,100,'diamond'),
-    ('write','Создать заказ, снимки позиций\nи первое событие истории;\nочистить корзину',540,1220,420,90,'rect'),('commit','COMMIT; освободить соединение;\nвернуть заказ',540,1380,420,70,'rect'),('end','Конец',590,1530,320,50,'terminal'),
-    ('reject','Ответ 401 / 403 / 400',1100,220,340,60,'rect'),('reuse','Прочитать существующий заказ',1100,600,340,60,'rect'),('rollback','ROLLBACK; освободить\nсоединение; вернуть ошибку',70,1020,350,80,'rect')]
-    for key,title,x,y,w,h,kind in nodes:p.node(key,title,x,y,w,h,kind,fs=17)
-    chain=['start','auth','input','tx','existing','cart','valid','revision','write','commit','end']
-    for a,b in zip(chain,chain[1:]):
-        na,nb=p.nodes[a],p.nodes[b]
-        p.edge(a,b,[(750,na['y']+na['h']),(750,nb['y'])],kind='arrow',label='Нет' if a=='existing' else 'Да' if a in ('auth','input','valid','revision') else '')
-    p.edge('auth','reject',[(890,180),(1270,180),(1270,220)],kind='arrow',label='Нет')
-    p.edge('input','reject',[(890,345),(1270,345),(1270,280)],kind='arrow',label='Нет')
-    p.edge('existing','reuse',[(890,635),(1100,635)],kind='arrow',label='Да')
-    p.edge('reuse','commit',[(1270,660),(1270,1415),(960,1415)],kind='arrow')
-    p.edge('valid','rollback',[(610,950),(245,950),(245,1020)],kind='arrow',label='Нет: 422')
-    p.edge('revision','rollback',[(610,1110),(460,1110),(460,1060),(420,1060)],kind='arrow',label='Нет: 409')
-    p.edge('write','rollback',[(540,1265),(245,1265),(245,1100)],kind='arrow',label='Сбой записи')
-    p.edge('rollback','end',[(70,1060),(40,1060),(40,1555),(590,1555)],kind='arrow')
-    p.edge('reject','end',[(1440,250),(1470,250),(1470,1555),(910,1555)],kind='arrow')
-    p.label('Любая ошибка внутри транзакции вызывает ROLLBACK; соединение освобождается в finally.',750,1640,17)
-    p.label('409 требует обновить корзину и подтвердить её заново. Повтор ключа возвращает прежний заказ.',750,1670,17)
-    return p.output('algorithm')
-
-
-pages=[usecase(),chen(),algorithm(),database(False),database(True),classes()]
-mx=E.Element('mxfile',host='app.diagrams.net')
-for page in pages:mx.append(copy.deepcopy(page))
-E.indent(mx);E.ElementTree(mx).write(OUT/'Fragrance-complete.drawio',encoding='utf-8',xml_declaration=True)
-names=['usecase','chen','algorithm','logical','physical','classes-A3']
-for index,name in enumerate(names):
-    single=E.parse(OUT/(name+'.drawio')).getroot()[0]
-    assert [(e.tag,dict(e.attrib)) for e in single.iter()]==[(e.tag,dict(e.attrib)) for e in mx[index].iter()]
-with zipfile.ZipFile(OUT/'Fragrance-complete.zip','w',zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(OUT.iterdir()):
-        if f.suffix in ('.drawio','.png','.md'):z.write(f,f.name)
-with zipfile.ZipFile(OUT/'Fragrance-complete.zip') as z:
-    for name in z.namelist():assert z.read(name)==(OUT/name).read_bytes()
-print(f'OK: 6 sheets; 15 database tables; {len(fks)} foreign keys; XML, text widths, routes and ZIP verified.')
+if __name__ == '__main__':
+    from coursework_diagrams import build
+    build()

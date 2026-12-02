@@ -6,3 +6,9 @@ node_modules/
 coverage/
 test-results/
 *.log
+__pycache__/
+*.pyc
+~$*
+output/*.zip
+output/coursework/
+docs/coursework/

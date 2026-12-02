@@ -8,11 +8,11 @@ const { Cart, Order } = require('../lib/shop');
 const { adminRoutes } = require('./admin');
 const { OrderStatus } = require('../lib/order-status');
 
-function customerRoutes(pool, secret) {
+function customerRoutes(pool, secret, mail = null) {
   const sessionMiddleware = UserSession.middleware(pool, secret);
   const router = express.Router();
   const statuses = new OrderStatus(pool);
-  const accounts = new Account(pool);
+  const accounts = new Account(pool, mail);
   router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.use(sessionMiddleware);
   router.use(async (req, res, next) => {
@@ -25,18 +25,21 @@ function customerRoutes(pool, secret) {
     next();
   });
   router.get('/auth/me', (req, res) => {
-    res.json({ user: req.user || null, csrfToken: new UserSession(req, accounts).token() });
+    res.json({ user: req.user || null, mailEnabled: Boolean(mail), csrfToken: new UserSession(req, accounts).token() });
   });
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: 'Слишком много попыток. Повторите через 15 минут.' } });
   router.post('/auth/register', authLimit, async (req, res) => {
-    const userId = await accounts.register(req.body);
-    await new UserSession(req, accounts).signIn(userId);
+    const account = await accounts.register(req.body);
+    if (account.pending) {
+      return res.status(201).json({ verificationRequired: true, mailSent: account.sent });
+    }
+    await new UserSession(req, accounts).signIn(account.id);
     res.status(201).json({ csrfToken: req.session.csrfToken });
   });
   router.post('/auth/login', authLimit, async (req, res) => {
-    const userId = await accounts.authenticate(req.body);
-    await new UserSession(req, accounts).signIn(userId);
+    const user = await accounts.authenticate(req.body);
+    await new UserSession(req, accounts).signIn(user.id, user.session_version);
     res.json({ csrfToken: req.session.csrfToken });
   });
   router.post('/auth/logout', async (req, res) => {
@@ -44,8 +47,26 @@ function customerRoutes(pool, secret) {
     res.clearCookie('fragrance.sid', { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
     res.json({ ok: true });
   });
+  const mailLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { error: 'Слишком много запросов писем. Повторите через 15 минут.' } });
+  router.post('/auth/email/resend', mailLimit, async (req, res) => {
+    await accounts.sendLink(req.body.email, 'verify');
+    res.status(202).json({ ok: true });
+  });
+  router.post('/auth/password/forgot', mailLimit, async (req, res) => {
+    await accounts.sendLink(req.body.email, 'reset');
+    res.status(202).json({ ok: true });
+  });
+  router.post('/auth/email/verify', authLimit, async (req, res) => {
+    await accounts.consumeLink(req.body, 'verify');
+    res.json({ ok: true });
+  });
+  router.post('/auth/password/reset', authLimit, async (req, res) => {
+    await accounts.consumeLink(req.body, 'reset');
+    res.json({ ok: true });
+  });
   router.use((req, res, next) => { if (!req.user) throw new InputError('Войдите в аккаунт.', 401); next(); });
-  router.use('/admin', adminRoutes(pool));
+  router.use('/admin', adminRoutes(pool, mail));
   router.patch('/profile', async (req, res) => {
     res.json({ user: await accounts.updateProfile(req.user, req.body) });
   });

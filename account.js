@@ -7,6 +7,14 @@ let user;
 let basket;
 let checkoutKey;
 let basketBusy = false;
+const mailLink = new URLSearchParams(location.hash.slice(1));
+const mailAction = mailLink.get('action');
+const mailToken = mailLink.get('token');
+if (mailToken) history.replaceState(null, '', location.pathname + location.search);
+window.addEventListener('hashchange', () => {
+  const action = new URLSearchParams(location.hash.slice(1)).get('action');
+  if (action === 'verify' || action === 'reset') location.reload();
+});
 
 function report(target, error) {
   byId(target).textContent = error.message || 'Не удалось выполнить действие. Проверьте соединение.';
@@ -29,7 +37,10 @@ function authMode(value) {
 async function load() {
   byId('reload-account').hidden = true;
   try {
-    ({ user } = await session());
+    const state = await session();
+    user = state.user;
+    byId('mail-actions').hidden = !state.mailEnabled;
+    byId('profile-verify').hidden = !state.mailEnabled || !user || Boolean(user.emailVerified);
     byId('admin-link').hidden = user?.role !== 'admin';
     byId('auth-section').hidden = !!user; byId('customer-section').hidden = !user;
     byId('page-status').textContent = '';
@@ -144,15 +155,43 @@ async function loadOrders() {
 byId('auth-form').addEventListener('submit', async event => {
   event.preventDefault(); byId('auth-submit').disabled = true; byId('auth-status').textContent = '';
   try {
-    await send(`/api/auth/${registering ? 'register' : 'login'}`, 'POST', {
+    const result = await send(`/api/auth/${registering ? 'register' : 'login'}`, 'POST', {
       name: byId('register-name').value, email: byId('auth-email').value, password: byId('auth-password').value,
     });
     byId('auth-password').value = '';
+    if (result.verificationRequired) {
+      authMode(false);
+      byId('auth-status').textContent = result.mailSent
+        ? 'Откройте письмо Fragrance и подтвердите адрес. После этого войдите.'
+        : 'Аккаунт создан. Письмо не отправилось. Нажмите «Повторить письмо подтверждения».';
+      return;
+    }
     if (new URLSearchParams(location.search).get('return') === 'constructor') { location.href = '/beginners.html?resume=1'; return; }
     if (new URLSearchParams(location.search).get('return') === 'admin') { location.href = '/admin.html'; return; }
     await load();
   } catch (error) { report('auth-status', error); }
   finally { byId('auth-submit').disabled = false; }
+});
+async function requestMail(button, endpoint, email, status, message) {
+  button.disabled = true;
+  byId(status).textContent = 'Запрашиваем письмо…';
+  try {
+    await send(endpoint, 'POST', { email });
+    byId(status).textContent = message;
+  } catch (error) { report(status, error); }
+  finally { button.disabled = false; }
+}
+for (const [id, endpoint, message] of [
+  ['forgot-password', '/api/auth/password/forgot', 'Если адрес подтверждён, на него придёт письмо для смены пароля.'],
+  ['resend-verification', '/api/auth/email/resend', 'Если адрес зарегистрирован и ожидает подтверждения, проверьте почту. Повторный запрос доступен через минуту.'],
+]) {
+  byId(id).addEventListener('click', event => {
+    const email = byId('auth-email');
+    if (email.reportValidity()) requestMail(event.currentTarget, endpoint, email.value, 'auth-status', message);
+  });
+}
+byId('profile-verify').addEventListener('click', event => {
+  requestMail(event.currentTarget, '/api/auth/email/resend', user.email, 'profile-mail-status', 'Проверьте почту и откройте ссылку из письма.');
 });
 byId('profile-form').addEventListener('submit', async event => {
   event.preventDefault(); const button = event.submitter; button.disabled = true;
@@ -187,4 +226,30 @@ byId('logout').addEventListener('click', async () => {
 byId('login-tab').addEventListener('click', () => authMode(false));
 byId('register-tab').addEventListener('click', () => authMode(true));
 byId('reload-account').addEventListener('click', load);
-load();
+if (mailToken && ['verify', 'reset'].includes(mailAction)) {
+  const reset = mailAction === 'reset';
+  const password = byId('new-password');
+  const submit = byId('mail-link-submit');
+  byId('page-status').textContent = '';
+  byId('mail-link-section').hidden = false;
+  byId('mail-link-title').textContent = reset ? 'Восстановление пароля' : 'Подтверждение почты';
+  byId('new-password-label').hidden = !reset;
+  password.required = reset;
+  submit.textContent = reset ? 'Сохранить новый пароль' : 'Подтвердить адрес';
+  byId('mail-link-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    byId('mail-link-status').textContent = 'Проверяем ссылку…';
+    try {
+      await send(reset ? '/api/auth/password/reset' : '/api/auth/email/verify', 'POST',
+        { token: mailToken, ...(reset ? { password: password.value } : {}) });
+      password.value = '';
+      submit.hidden = true;
+      byId('new-password-label').hidden = true;
+      byId('mail-link-status').textContent = reset
+        ? 'Пароль сохранён. Войдите с новым паролем.'
+        : 'Адрес подтверждён. Теперь можно войти.';
+    } catch (error) { report('mail-link-status', error); }
+    finally { submit.disabled = false; }
+  });
+} else load();

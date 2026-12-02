@@ -5,8 +5,9 @@ const { id } = require('../lib/validation');
 const { OrderManager } = require('../lib/order-manager');
 const { Report } = require('../lib/statistics');
 const { CatalogExchange } = require('../lib/catalog-exchange');
+const { notifyOrderStatus } = require('../lib/mail');
 
-function adminRoutes(pool) {
+function adminRoutes(pool, mail = null) {
   const router = express.Router();
   const manager = new catalog.CatalogManager(pool);
   const orders = new OrderManager(pool);
@@ -34,7 +35,9 @@ function adminRoutes(pool) {
   router.get('/orders', async (req, res) => res.json(await orders.list(req.query)));
   router.get('/orders/:id', async (req, res) => res.json(await orders.get(id(req.params.id))));
   router.patch('/orders/:id/status', async (req, res) => {
-    await orders.change(id(req.params.id), req.user.id, req.body);
+    const orderId = id(req.params.id);
+    await orders.change(orderId, req.user.id, req.body);
+    await notifyOrderStatus(pool, mail, orderId, req.body.status);
     res.json({ ok: true });
   });
   return router;

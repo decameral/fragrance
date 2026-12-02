@@ -1,0 +1,3 @@
+# Preserve diagrams and print exports exactly as saved.
+*.drawio -text
+*.pdf binary
